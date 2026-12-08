@@ -729,25 +729,28 @@ Arguments BOUND, NOERROR, COUNT has the same meaning as `re-search-forward'."
       (setq elmenu-cached-items
             (elmenu--buffer)))))
 
-(defun elmenu-buffer ()
-  "Scan current buffer for provided Emacs Lisp symbols."
-  (setq elmenu-visited-syms nil)
-  (when-let* ((name (save-excursion
-                     (goto-char (point-max))
-                     (cond ((re-search-backward
-                             (rx "(provide '"
+(defconst elmenu--provide-re (rx "(provide '"
                                  (group (1+ (or (syntax
                                                  word)
                                                 (syntax
-                                                 symbol)))))
-                             nil t)
-                            (match-string-no-properties 1))
-                           ((re-search-backward
-                             "(provide-me)" nil t)
-                            (file-name-sans-extension
-                             (file-name-nondirectory
-                              buffer-file-name)))))))
-    (push (intern name) elmenu-visited-syms)
+                                                 symbol))))))
+
+(defun elmenu-buffer ()
+  "Scan current buffer for provided Emacs Lisp symbols."
+  (setq elmenu-visited-syms nil)
+  (let* ((name (save-excursion
+                 (goto-char (point-max))
+                 (cond ((re-search-backward elmenu--provide-re
+                                            nil t)
+                        (match-string-no-properties 1))
+                       ((re-search-backward
+                         "(provide-me)" nil t)
+                        (file-name-sans-extension
+                         (file-name-nondirectory
+                          buffer-file-name)))))))
+    (push (and name
+               (intern name))
+          elmenu-visited-syms)
     (elmenu-cached-or-rescan)))
 
 (defun elmenu-plist-remove-nils (plist)
